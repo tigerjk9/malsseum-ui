@@ -115,11 +115,10 @@ export function getModel(apiKey?: string, mode: 'inductive' | 'free' = 'inductiv
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     systemInstruction: mode === 'free' ? FREE_SYSTEM_PROMPT : SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 2048,
-      temperature: 0.7,
     },
   })
 }
@@ -171,11 +170,10 @@ export function getSearchModel(apiKey?: string) {
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     systemInstruction: SEARCH_SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 512,
-      temperature: 0.3,
     },
   })
 }
@@ -218,11 +216,10 @@ export function getOriginalModel(apiKey?: string) {
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash-lite',
     systemInstruction: ORIGINAL_SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 2048,
-      temperature: 0.2,
       responseMimeType: 'application/json',
     },
   })

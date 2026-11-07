@@ -272,4 +272,4 @@ git push origin main
 
 - **bible-rag** (`tigerjk9/bible-rag`, calebyhan 포크): full RAG (FastAPI + pgvector + Redis + multilingual-e5-large + bge-reranker + Strong's 442k 단어). 현재 백엔드 다운 (Koyeb 404). malsseum-ui와 별도 프로젝트로 spec 명시. 향후 통합 옵션은 §6.3.
 - **Bolls.life** — 성경 본문 무료 API (https://bolls.life). KRV/RNKSV/NIV/ESV 지원.
-- **Gemini API** — 채팅(`gemini-2.5-flash`) + 임베딩(`gemini-embedding-001`).
+- **Gemini API** — 채팅(`gemini-3.5-flash-lite`) + 임베딩(`gemini-embedding-001`).

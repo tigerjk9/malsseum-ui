@@ -1,6 +1,6 @@
 # 말씀의 길 (VERBUM)
 
-> 한지(韓紙) 미감의 한국어 성경 대화형 웹앱. Gemini 2.5 Flash + Bolls.life Bible API.
+> 한지(韓紙) 미감의 한국어 성경 대화형 웹앱. Gemini 3.5 Flash-Lite + Bolls.life Bible API.
 
 **🌐 Live**: <https://malsseum-ui.vercel.app>
 
@@ -11,7 +11,7 @@
 ## 기능
 
 ### Phase 1 — 대화형 코어
-- **Gemini 기반 대화** — `gemini-2.5-flash`, SSE 스트리밍, 소크라테스식 시스템 프롬프트
+- **Gemini 기반 대화** — `gemini-3.5-flash-lite`, SSE 스트리밍, 소크라테스식 시스템 프롬프트
 - **인라인 구절 카드** — `[[VERSE:책:장:절:번역]]` 태그를 자동 파싱해 Bolls.life에서 본문 조회
 - **다국어 번역본** — KRV · RNKSV · NIV · ESV · KJV
 - **제안 칩** — 응답 끝의 `SUGGESTIONS:` 라인을 다음 단계 버튼으로 표시
@@ -108,7 +108,7 @@ npm run build    # 프로덕션 빌드 확인
 | 프레임워크 | Next.js 16 (App Router) + React 19 |
 | 언어 | TypeScript 5.7 |
 | 스타일 | Tailwind CSS 4 + CSS 변수 |
-| AI | `@google/generative-ai` (Gemini 2.5 Flash) |
+| AI | `@google/generative-ai` (Gemini 3.5 Flash-Lite) |
 | 성경 데이터 | [Bolls.life](https://bolls.life) + [GetBible v2](https://getbible.net) |
 | 폰트 | Noto Serif KR (본문) + IBM Plex Sans KR (UI) |
 | 테스트 | Vitest + Testing Library + jsdom |
@@ -144,7 +144,7 @@ npm run build    # 프로덕션 빌드 확인
 
 **역할 분담**:
 - **어떤 구절이 의미상 가까운가** = `gemini-embedding-001` 임베딩 + 인메모리 코사인
-- **답변 생성** = Gemini 2.5 Flash가 검색된 후보에서만 인용 (할루시네이션 차단)
+- **답변 생성** = Gemini 3.5 Flash-Lite가 검색된 후보에서만 인용 (할루시네이션 차단)
 - **본문 텍스트 fallback** = Bolls.life (구절 카드 표시용)
 
 **트레이드오프**:
