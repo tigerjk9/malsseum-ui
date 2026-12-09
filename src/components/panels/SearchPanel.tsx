@@ -2,6 +2,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { searchThemes, type Theme, type ThemeVerse } from '@/lib/data/themes'
 import type { VerseData, VerseRef, TranslationCode } from '@/lib/types'
+import { readErrorResponse, toFriendlyMessage } from '@/lib/error-messages'
 
 interface Props {
   onPickVerse: (verse: VerseData) => void
@@ -53,16 +54,17 @@ export default function SearchPanel({ onPickVerse, adminToken, geminiKey }: Prop
       else if (geminiKey) searchHeaders['x-gemini-api-key'] = geminiKey
       const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { headers: searchHeaders })
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data.error ?? `검색 실패 (${res.status})`)
+        setErrorMsg(await readErrorResponse(res))
+        setStatus('error')
+        return
       }
       const data: { results: VerseData[]; message?: string } = await res.json()
       setResults(data.results)
       if (data.message) setEmptyMsg(data.message)
       setStatus('ok')
     } catch (err) {
-      const message = err instanceof Error ? err.message : '검색 실패'
-      setErrorMsg(message)
+      console.error('[search]', err)
+      setErrorMsg(toFriendlyMessage(err))
       setStatus('error')
     }
   }
@@ -86,13 +88,17 @@ export default function SearchPanel({ onPickVerse, adminToken, geminiKey }: Prop
       const res = await fetch(
         `/api/verse?ref=${ref.book}:${ref.chapter}:${ref.verse}&translation=${ref.translation}`
       )
-      if (!res.ok) throw new Error('본문 로드 실패')
+      if (!res.ok) {
+        setErrorMsg(await readErrorResponse(res))
+        setStatus('error')
+        return
+      }
       const verse: VerseData = await res.json()
       onPickVerse(verse)
       setStatus('ok')
     } catch (err) {
-      const message = err instanceof Error ? err.message : '본문 로드 실패'
-      setErrorMsg(message)
+      console.error('[search] 본문 로드 실패', err)
+      setErrorMsg(toFriendlyMessage(err))
       setStatus('error')
     }
   }

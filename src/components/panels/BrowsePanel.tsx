@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BOOK_IDS, BOOK_NAMES_KO } from '@/lib/constants'
 import { isValidChapter, getMaxChapter } from '@/lib/data/chapter-counts'
 import type { TranslationCode, VerseData } from '@/lib/types'
+import { readErrorResponse, toFriendlyMessage } from '@/lib/error-messages'
 
 interface Props {
   onPickVerse: (verse: VerseData) => void
@@ -47,15 +48,16 @@ export default function BrowsePanel({ onPickVerse, translation }: Props) {
         `/api/browse?book=${book}&chapter=${chapter}&translation=${translation}`
       )
       if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        throw new Error(body.error ?? `조회 실패 (${res.status})`)
+        setErrorMsg(await readErrorResponse(res))
+        setStatus('error')
+        return
       }
       const json: BrowseChapterResponse = await res.json()
       setData(json)
       setStatus('ok')
     } catch (err) {
-      const message = err instanceof Error ? err.message : '조회 실패'
-      setErrorMsg(message)
+      console.error('[browse]', err)
+      setErrorMsg(toFriendlyMessage(err))
       setStatus('error')
     }
   }

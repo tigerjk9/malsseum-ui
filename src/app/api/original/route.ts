@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { fetchVerse } from '@/lib/bible-api'
 import { getOriginalModel } from '@/lib/gemini'
 import { verifyAdminToken } from '@/lib/auth'
+import { classifyError, friendlyMessage } from '@/lib/error-messages'
 import { BOOK_IDS } from '@/lib/constants'
 import type { TranslationCode, VerseRef } from '@/lib/types'
 
@@ -89,7 +90,8 @@ export async function GET(req: NextRequest) {
       words: data.words,
     })
   } catch (err) {
-    const message = err instanceof Error ? err.message : '원어 분석 실패'
-    return NextResponse.json({ error: message }, { status: 502 })
+    console.error('[original] 원어 분석 실패:', err)
+    const kind = classifyError(err)
+    return NextResponse.json({ error: friendlyMessage(kind), kind }, { status: 502 })
   }
 }

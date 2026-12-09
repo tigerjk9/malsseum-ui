@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { retrieve, expandQuery } from '@/lib/rag'
 import { verifyAdminToken } from '@/lib/auth'
+import { classifyError, friendlyMessage } from '@/lib/error-messages'
 import type { TranslationCode, VerseRef } from '@/lib/types'
 
 export const runtime = 'nodejs'
@@ -58,7 +59,8 @@ export async function GET(req: NextRequest) {
     }))
     return NextResponse.json({ query: q, results })
   } catch (err) {
-    const message = err instanceof Error ? err.message : '검색 실패'
-    return NextResponse.json({ error: message }, { status: 502 })
+    console.error('[search] 검색 실패:', err)
+    const kind = classifyError(err)
+    return NextResponse.json({ error: friendlyMessage(kind), kind }, { status: 502 })
   }
 }
