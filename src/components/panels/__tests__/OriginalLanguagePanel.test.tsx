@@ -51,17 +51,28 @@ describe('OriginalLanguagePanel', () => {
     expect(screen.getByText(/헬라어/)).toBeInTheDocument()
   })
 
-  it('API 실패 시 에러 메시지', async () => {
+  it('API 실패 시 서버가 분류한 한국어 안내 표시', async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: false,
       status: 502,
-      json: async () => ({ error: '원어 분석 실패' }),
+      json: async () => ({ error: 'Gemini 사용량 한도를 넘었습니다.', kind: 'quota' }),
     } as Response)
 
     render(<OriginalLanguagePanel verseRef={johnRef} />)
     await waitFor(() => {
-      expect(screen.getByText(/원어 분석 실패/)).toBeInTheDocument()
+      expect(screen.getByText(/사용량 한도를 넘었습니다/)).toBeInTheDocument()
     })
+  })
+
+  it('네트워크 오류 원문(영어)은 화면에 내보내지 않음', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    render(<OriginalLanguagePanel verseRef={johnRef} />)
+    await waitFor(() => {
+      expect(screen.getByText(/서버에 연결하지 못했습니다/)).toBeInTheDocument()
+    })
+    expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument()
   })
 
   it('Hebrew 응답 → 히브리어 라벨', async () => {

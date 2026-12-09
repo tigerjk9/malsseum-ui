@@ -24,7 +24,10 @@ export default function MessageBubble({ message, onAction, onSuggestion, hanjaEn
   const cleanContent = stripVerseTags(clean).replace(/\n{2,}/g, '\n')
 
   const cleanRef = useRef(cleanContent)
-  cleanRef.current = cleanContent
+  // 렌더 중에는 ref를 쓰지 않고, 커밋 뒤에 최신 본문을 넘긴다(아래 타자기 effect보다 먼저 실행된다)
+  useEffect(() => {
+    cleanRef.current = cleanContent
+  })
 
   const [displayedLen, setDisplayedLen] = useState(() =>
     message.isStreaming ? 0 : cleanContent.length
@@ -104,8 +107,8 @@ export default function MessageBubble({ message, onAction, onSuggestion, hanjaEn
   if (isUser) {
     return (
       <div className="flex justify-end animate-fade-in">
-        <div className="max-w-[78%] rounded-2xl rounded-br-sm
-                        bg-[var(--clay-light)] px-4 py-2.5
+        <div className="max-w-[78%] min-w-0 rounded-2xl rounded-br-sm
+                        bg-[var(--clay-light)] px-4 py-2.5 break-words [overflow-wrap:anywhere]
                         text-[0.875rem] leading-relaxed text-[var(--ink-dark)]">
           <HanjaText text={cleanContent} enabled={hanjaEnabled} />
         </div>
@@ -127,7 +130,11 @@ export default function MessageBubble({ message, onAction, onSuggestion, hanjaEn
           <VerseCard verse={verse} onAction={onAction} hanjaEnabled={hanjaEnabled} />
         </div>
       ))}
-      <div className="max-w-[88%] text-[0.9rem] leading-[1.85] text-[var(--ink-dark)] px-1 whitespace-pre-line">
+      <div
+        role={message.isError ? 'alert' : undefined}
+        className="max-w-[88%] min-w-0 text-[0.9rem] leading-[1.85] text-[var(--ink-dark)] px-1
+                   whitespace-pre-line break-words [overflow-wrap:anywhere]"
+      >
         {message.isStreaming ? (
           <span>
             <HanjaText text={visibleContent} enabled={hanjaEnabled} />

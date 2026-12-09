@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { BOOK_NAMES_KO } from '@/lib/constants'
 import type { VerseRef } from '@/lib/types'
+import { readErrorResponse, toFriendlyMessage } from '@/lib/error-messages'
 
 interface Props {
   verseRef: VerseRef | null
@@ -27,6 +28,9 @@ interface OriginalResponse {
 
 type Status = 'idle' | 'loading' | 'ok' | 'error'
 
+/** 이미 사용자용으로 다듬은 문구를 담은 오류 */
+class PanelError extends Error {}
+
 export default function OriginalLanguagePanel({ verseRef, adminToken, geminiKey }: Props) {
   const [status, setStatus] = useState<Status>('idle')
   const [data, setData] = useState<OriginalResponse | null>(null)
@@ -50,10 +54,7 @@ export default function OriginalLanguagePanel({ verseRef, adminToken, geminiKey 
     else if (geminiKey) originalHeaders['x-gemini-api-key'] = geminiKey
     fetch(`/api/original?ref=${refStr}`, { signal: controller.signal, headers: originalHeaders })
       .then(async (res) => {
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}))
-          throw new Error(body.error ?? `원어 분석 실패 (${res.status})`)
-        }
+        if (!res.ok) throw new PanelError(await readErrorResponse(res))
         return res.json() as Promise<OriginalResponse>
       })
       .then((json) => {
@@ -63,8 +64,8 @@ export default function OriginalLanguagePanel({ verseRef, adminToken, geminiKey 
       })
       .catch((err: unknown) => {
         if (controller.signal.aborted) return
-        const message = err instanceof Error ? err.message : '원어 분석 실패'
-        setErrorMsg(message)
+        if (!(err instanceof PanelError)) console.error('[original]', err)
+        setErrorMsg(err instanceof PanelError ? err.message : toFriendlyMessage(err))
         setStatus('error')
       })
 

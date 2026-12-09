@@ -32,7 +32,10 @@ describe('SearchPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /검색/ }))
 
     await waitFor(() => {
-      expect(fetch).toHaveBeenCalledWith(expect.stringContaining('q=%EC%9A%A9%EC%84%9C'))
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining('q=%EC%9A%A9%EC%84%9C'),
+        expect.objectContaining({ headers: expect.any(Object) })
+      )
     })
     await waitFor(() => {
       expect(screen.getByText(/만일 우리가 우리 죄를 자백하면/)).toBeInTheDocument()
@@ -68,11 +71,12 @@ describe('SearchPanel', () => {
     expect(onPickVerse).toHaveBeenCalledWith(verse)
   })
 
-  it('API 실패 시 에러 표시', async () => {
+  it('API 실패 시 원문 대신 한국어 안내 표시', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: false,
       status: 502,
-      json: async () => ({ error: '검색 실패' }),
+      json: async () => ({ error: '[GoogleGenerativeAI Error]: fetch failed' }),
     } as Response)
 
     render(<SearchPanel onPickVerse={vi.fn()} />)
@@ -80,8 +84,23 @@ describe('SearchPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /검색/ }))
 
     await waitFor(() => {
-      expect(screen.getByText(/검색 실패/)).toBeInTheDocument()
+      expect(screen.getByText(/서버에서 응답을 받지 못했습니다/)).toBeInTheDocument()
     })
+    expect(screen.queryByText(/GoogleGenerativeAI/)).not.toBeInTheDocument()
+  })
+
+  it('키 오류(401)면 자물쇠 버튼 안내', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: 'API 키 또는 관리자 인증이 필요합니다.' }),
+    } as Response)
+
+    render(<SearchPanel onPickVerse={vi.fn()} geminiKey="AIzaFAKE" />)
+    await userEvent.type(screen.getByPlaceholderText(/검색어/), '용서')
+    fireEvent.click(screen.getByRole('button', { name: /검색/ }))
+
+    expect(await screen.findByText(/자물쇠 버튼/)).toBeInTheDocument()
   })
 
   it('"주제로 검색" 토글 → THEMES 매칭, fetch 호출 없음', async () => {

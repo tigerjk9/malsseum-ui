@@ -28,6 +28,8 @@ export interface ChatMessage {
   verses: VerseData[]
   suggestions: SuggestionChip[]
   isStreaming?: boolean
+  /** 오류 안내 말풍선. 화면에만 보여 주고 Gemini 대화 기록으로는 보내지 않는다 */
+  isError?: boolean
 }
 
 export type PanelType = 'none' | 'search' | 'browse' | 'themes' | 'compare' | 'original' | 'history' | 'help'

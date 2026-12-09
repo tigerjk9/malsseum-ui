@@ -1,9 +1,10 @@
 'use client'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { nanoid } from 'nanoid'
-import type { ChatMessage, AppState, PanelType, VerseRef, VerseData, SavedConversation, DialogueMode } from '@/lib/types'
+import type { ChatMessage, AppState, PanelType, VerseRef, VerseData, SavedConversation, DialogueMode, StreamChunk } from '@/lib/types'
 import { DEFAULT_TRANSLATION, GEMINI_KEY_STORAGE_KEY, ACCESS_MODE_KEY, ADMIN_TOKEN_KEY } from '@/lib/constants'
 import { parseVerseRefString } from '@/lib/verse-parser'
+import { friendlyMessage, readErrorResponse, toFriendlyMessage } from '@/lib/error-messages'
 import MessageBubble from './MessageBubble'
 import ChatInput from './ChatInput'
 import TopBar from './TopBar'
@@ -24,6 +25,9 @@ const CURRENT_KEY = 'malsseum_current'
 const PANEL_WIDTH_KEY = 'malsseum_panel_width'
 const MAX_HISTORY = 10
 const DEFAULT_PANEL_WIDTH = 280
+
+/** 이미 사용자에게 보여 줄 한국어 문구를 담은 오류 */
+class ShownError extends Error {}
 
 function isTokenExpired(token: string): boolean {
   try {
@@ -116,6 +120,9 @@ export default function ChatInterface() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const userScrolledUp = useRef(false)
 
+  // 마운트 때 한 번 localStorage(외부 저장소)를 읽어 상태를 채운다.
+  // 서버 렌더와 첫 화면을 맞추려고 isCheckingAccess=true 빈 화면 뒤 effect에서 읽는 구조라
+  // effect 안 setState가 의도된 동작이다(CLAUDE.md: isCheckingAccess 초기값 true 유지).
   useEffect(() => {
     const loadedHistory = loadHistory()
     const session = loadCurrentSession()
@@ -131,6 +138,7 @@ export default function ChatInterface() {
       }
       const updated = [archived, ...loadedHistory].slice(0, MAX_HISTORY)
       persistHistory(updated)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 위 주석: 마운트 1회 localStorage 동기화
       setHistory(updated)
       localStorage.removeItem(CURRENT_KEY)
     } else {
@@ -214,6 +222,10 @@ export default function ChatInterface() {
       isLoading: true, error: null,
     }))
 
+    let receivedDone = false
+    let receivedText = false
+    let errorMessage: string | null = null
+
     try {
       const chatHeaders: HeadersInit = { 'Content-Type': 'application/json' }
       if (adminToken) chatHeaders['x-admin-token'] = adminToken
@@ -223,8 +235,9 @@ export default function ChatInterface() {
         method: 'POST',
         headers: chatHeaders,
         body: JSON.stringify({
+          // 오류 안내 말풍선은 화면 표시용이라 Gemini 대화 기록으로 보내지 않는다
           messages: [...state.messages, userMsg]
-            .filter(m => m.id !== 'welcome')
+            .filter(m => m.id !== 'welcome' && !m.isError)
             .map(m => ({
               id: m.id, role: m.role, content: m.rawContent ?? m.content,
               verses: [], suggestions: [],
@@ -249,7 +262,15 @@ export default function ChatInterface() {
         return
       }
 
-      if (!res.body) throw new Error('스트림 없음')
+      if (!res.ok) {
+        // 504 HTML 오류 페이지 등 SSE가 아닌 실패 응답
+        throw new ShownError(await readErrorResponse(res))
+      }
+      const contentType = res.headers.get('content-type') ?? ''
+      if (!res.body || !contentType.includes('text/event-stream')) {
+        console.error('[chat] SSE가 아닌 응답:', res.status, contentType)
+        throw new ShownError(friendlyMessage('server'))
+      }
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
@@ -264,9 +285,16 @@ export default function ChatInterface() {
 
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue
-          const json = JSON.parse(line.slice(6))
+          let json: StreamChunk
+          try {
+            json = JSON.parse(line.slice(6))
+          } catch {
+            console.error('[chat] 해석할 수 없는 스트림 조각:', line.slice(0, 120))
+            continue
+          }
 
           if (json.type === 'text') {
+            receivedText = true
             setState(s => ({
               ...s,
               messages: s.messages.map(m =>
@@ -280,17 +308,22 @@ export default function ChatInterface() {
               book: parsed.book, chapter: parsed.chapter,
               verse: parsed.verse, translation: parsed.translation as VerseRef['translation'],
             }
-            const verseRes = await fetch(
-              `/api/verse?ref=${verseRef.book}:${verseRef.chapter}:${verseRef.verse}&translation=${verseRef.translation}`
-            )
-            if (verseRes.ok) {
-              const verseData: VerseData = await verseRes.json()
-              setState(s => ({
-                ...s,
-                messages: s.messages.map(m =>
-                  m.id === assistantId ? { ...m, verses: [...m.verses, verseData] } : m
-                ),
-              }))
+            try {
+              const verseRes = await fetch(
+                `/api/verse?ref=${verseRef.book}:${verseRef.chapter}:${verseRef.verse}&translation=${verseRef.translation}`
+              )
+              if (verseRes.ok) {
+                const verseData: VerseData = await verseRes.json()
+                setState(s => ({
+                  ...s,
+                  messages: s.messages.map(m =>
+                    m.id === assistantId ? { ...m, verses: [...m.verses, verseData] } : m
+                  ),
+                }))
+              }
+            } catch (err) {
+              // 구절 카드 하나를 못 불러와도 답변은 계속 보여 준다
+              console.error('[chat] 구절 카드 로드 실패:', err)
             }
           } else if (json.type === 'suggestions') {
             setState(s => ({
@@ -302,29 +335,33 @@ export default function ChatInterface() {
               ),
             }))
           } else if (json.type === 'done') {
-            setState(s => ({
-              ...s,
-              messages: s.messages.map(m =>
-                m.id === assistantId ? { ...m, isStreaming: false } : m
-              ),
-              isLoading: false,
-            }))
+            receivedDone = true
           } else if (json.type === 'error') {
-            throw new Error(json.message)
+            // 서버가 이미 한국어 안내로 분류해 보낸 문구
+            throw new ShownError(json.message)
           }
         }
       }
+
+      // done 없이 끊겼고 받은 글자도 없으면 빈 말풍선 대신 안내를 남긴다
+      if (!receivedDone && !receivedText) {
+        throw new ShownError('답변이 중간에 끊겼습니다. 잠시 후 다시 시도해 주세요.')
+      }
     } catch (err) {
-      const message = err instanceof Error ? err.message : '오류가 발생했습니다'
+      if (!(err instanceof ShownError)) console.error('[chat]', err)
+      errorMessage = err instanceof ShownError ? err.message : toFriendlyMessage(err)
+    } finally {
+      // 어떤 경로로 끝나든 입력창을 다시 열고 커서를 멈춘다
       setState(s => ({
         ...s,
-        messages: s.messages.map(m =>
-          m.id === assistantId
-            ? { ...m, content: `오류: ${message}`, isStreaming: false }
-            : m
-        ),
+        messages: s.messages.map(m => {
+          if (m.id !== assistantId) return m
+          return errorMessage
+            ? { ...m, content: errorMessage, isStreaming: false, isError: true }
+            : { ...m, isStreaming: false }
+        }),
         isLoading: false,
-        error: message,
+        error: errorMessage,
       }))
     }
   }, [state.messages, state.dialogueMode, adminToken, geminiKey])

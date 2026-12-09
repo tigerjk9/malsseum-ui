@@ -3,6 +3,7 @@ import { getModel, buildGeminiContents, parseSuggestions } from '@/lib/gemini'
 import { extractVerseRefs, stripVerseTags } from '@/lib/verse-parser'
 import { retrieve, expandQuery } from '@/lib/rag'
 import { verifyAdminToken } from '@/lib/auth'
+import { toFriendlyMessage } from '@/lib/error-messages'
 import type { ChatMessage, StreamChunk } from '@/lib/types'
 
 export const runtime = 'nodejs'
@@ -129,8 +130,9 @@ export async function POST(req: NextRequest) {
 
         send({ type: 'done' })
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Gemini 오류'
-        send({ type: 'error', message })
+        // 원문(영어 SDK 메시지)은 서버 로그에만 남기고, 화면에는 한국어 안내를 보낸다.
+        console.error('[chat] Gemini 호출 실패:', err)
+        send({ type: 'error', message: toFriendlyMessage(err) })
       } finally {
         controller.close()
       }

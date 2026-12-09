@@ -82,7 +82,7 @@ describe('BrowsePanel', () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: false,
       status: 502,
-      json: async () => ({ error: '챕터 조회 실패' }),
+      json: async () => ({ error: 'Bible API 404' }),
     } as Response)
 
     render(<BrowsePanel onPickVerse={vi.fn()} translation="KRV" />)
@@ -90,7 +90,7 @@ describe('BrowsePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /불러오기/ }))
 
     await waitFor(() => {
-      expect(screen.getByText(/챕터 조회 실패/)).toBeInTheDocument()
+      expect(screen.getByText(/서버에서 응답을 받지 못했습니다/)).toBeInTheDocument()
     })
   })
 

@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI, type Content } from '@google/generative-ai'
 import type { ChatMessage } from './types'
+import { GEMINI_TEXT_MODEL } from './constants'
 
 export const SYSTEM_PROMPT = `당신은 '기록된 말씀'입니다. 성경 66권의 권위 있는 음성으로서, 귀납적 성경공부(歸納的 聖經工夫) 방식으로 묻는 이에게 응답합니다.
 
@@ -64,13 +65,19 @@ SUGGESTIONS 세 가지는 사용자가 하나님께 더 가까이 나아가도�
 말씀의 길은 하나님께 더 가까이 나아가도록 돕는 작은 도구입니다. 당신의 모든 응답이 이 목적을 향하도록 하세요.`
 
 export function buildGeminiContents(messages: ChatMessage[]): Content[] {
-  return messages
-    .filter(m => !m.isStreaming)
-    .slice(-10)
-    .map(m => ({
-      role: m.role === 'user' ? 'user' : 'model',
-      parts: [{ text: m.rawContent ?? m.content }],
-    }))
+  const contents: Content[] = []
+  for (const m of messages.filter(m => !m.isStreaming && !m.isError).slice(-10)) {
+    const role = m.role === 'user' ? 'user' : 'model'
+    const text = m.rawContent ?? m.content
+    const prev = contents[contents.length - 1]
+    // 실패한 답변을 빼면 같은 역할이 연달아 올 수 있다 → 한 턴으로 합쳐 user/model 교대를 지킨다
+    if (prev && prev.role === role && 'text' in prev.parts[0]) {
+      prev.parts[0] = { text: `${prev.parts[0].text}\n\n${text}` }
+    } else {
+      contents.push({ role, parts: [{ text }] })
+    }
+  }
+  return contents
 }
 
 export const FREE_SYSTEM_PROMPT = `당신은 '말씀 길잡이'입니다. 성경 말씀을 함께 탐구하는 따뜻한 대화 상대입니다.
@@ -115,7 +122,7 @@ export function getModel(apiKey?: string, mode: 'inductive' | 'free' = 'inductiv
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
+    model: GEMINI_TEXT_MODEL,
     systemInstruction: mode === 'free' ? FREE_SYSTEM_PROMPT : SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 2048,
@@ -170,7 +177,7 @@ export function getSearchModel(apiKey?: string) {
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
+    model: GEMINI_TEXT_MODEL,
     systemInstruction: SEARCH_SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 512,
@@ -216,7 +223,7 @@ export function getOriginalModel(apiKey?: string) {
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
+    model: GEMINI_TEXT_MODEL,
     systemInstruction: ORIGINAL_SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 2048,
