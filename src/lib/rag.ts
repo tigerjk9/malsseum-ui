@@ -5,6 +5,7 @@
 //   - Returns top-K verses by cosine similarity (= dot product on unit vectors)
 
 import { gunzipSync } from 'node:zlib'
+import { GEMINI_TEXT_MODEL } from './constants'
 
 export const EMBED_MODEL = 'gemini-embedding-001'
 export const EMBED_DIM = 768
@@ -190,11 +191,10 @@ export async function expandQuery(query: string, apiKey: string): Promise<string
   const timeout = setTimeout(() => controller.abort(), 1500)
   try {
     const url =
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent` +
-      `?key=${encodeURIComponent(apiKey)}`
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TEXT_MODEL}:generateContent`
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       signal: controller.signal,
       body: JSON.stringify({
         contents: [{

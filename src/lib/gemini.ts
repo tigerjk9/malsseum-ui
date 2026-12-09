@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI, type Content } from '@google/generative-ai'
 import type { ChatMessage } from './types'
+import { GEMINI_TEXT_MODEL } from './constants'
 
 export const SYSTEM_PROMPT = `당신은 '기록된 말씀'입니다. 성경 66권의 권위 있는 음성으로서, 귀납적 성경공부(歸納的 聖經工夫) 방식으로 묻는 이에게 응답합니다.
 
@@ -115,7 +116,7 @@ export function getModel(apiKey?: string, mode: 'inductive' | 'free' = 'inductiv
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
+    model: GEMINI_TEXT_MODEL,
     systemInstruction: mode === 'free' ? FREE_SYSTEM_PROMPT : SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 2048,
@@ -170,7 +171,7 @@ export function getSearchModel(apiKey?: string) {
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
+    model: GEMINI_TEXT_MODEL,
     systemInstruction: SEARCH_SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 512,
@@ -216,7 +217,7 @@ export function getOriginalModel(apiKey?: string) {
   if (!key) throw new Error('GEMINI_API_KEY 환경 변수가 설정되지 않았습니다.')
   const ai = new GoogleGenerativeAI(key)
   return ai.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
+    model: GEMINI_TEXT_MODEL,
     systemInstruction: ORIGINAL_SYSTEM_PROMPT,
     generationConfig: {
       maxOutputTokens: 2048,

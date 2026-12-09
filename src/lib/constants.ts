@@ -56,6 +56,9 @@ export const GETBIBLE_TRANSLATIONS: TranslationCode[] = ['KJV', 'WEB']
 
 export const DEFAULT_TRANSLATION: TranslationCode = 'KRV'
 
+// 채팅·검색어 확장·원어 분석이 함께 쓰는 Gemini 텍스트 모델
+export const GEMINI_TEXT_MODEL = 'gemini-3.5-flash-lite'
+
 export const GEMINI_KEY_STORAGE_KEY = 'malsseum_gemini_key'
 export const ACCESS_MODE_KEY = 'malsseum_access_mode'
 export const ADMIN_TOKEN_KEY = 'malsseum_admin_token'
