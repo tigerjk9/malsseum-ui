@@ -246,8 +246,8 @@ export default function AccessGate({ onComplete, onClose, savedAccess }: Props) 
                   Gemini API 키 입력
                 </p>
                 <p className="text-[0.72rem] text-[var(--ink-medium)] mb-3 leading-relaxed">
-                  키는 브라우저에만 저장되며 서버로 전송되지 않습니다.
-                  본인의 Gemini 무료 한도 안에서 사용됩니다.
+                  키는 이 브라우저에 저장되고, 질문할 때마다 이 앱 서버를 거쳐 Gemini 호출에만 쓰이며
+                  서버에는 보관하지 않습니다. 본인의 Gemini 무료 한도 안에서 사용됩니다.
                 </p>
                 <input
                   ref={inputRef}

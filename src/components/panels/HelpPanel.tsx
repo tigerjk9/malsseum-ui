@@ -48,7 +48,7 @@ export default function HelpPanel() {
     {
       title: 'Gemini API 키',
       items: [
-        { label: 'BYO 키 설정', desc: '상단 열쇠 아이콘(🔑)을 눌러 본인의 Gemini API 키를 입력하면 공유 키 대신 사용됩니다. 브라우저에만 저장되며 서버로 전송되지 않습니다.' },
+        { label: 'BYO 키 설정', desc: '오른쪽 위 자물쇠 버튼을 눌러 본인의 Gemini API 키를 입력하면 공유 키 대신 사용됩니다. 키는 이 브라우저에 저장되고, 질문할 때마다 Gemini 호출에만 쓰이며 서버에는 보관하지 않습니다.' },
         { label: '키 발급', desc: 'Google AI Studio(aistudio.google.com)에서 무료로 발급받을 수 있습니다.' },
       ],
     },
